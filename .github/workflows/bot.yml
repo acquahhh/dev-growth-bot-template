@@ -1,0 +1,103 @@
+name: dev-growth-bot
+
+on:
+  schedule:
+    # Times are UTC. 08:00 / 15:00 UTC = 10:00 / 17:00 in Kigali (UTC+2).
+    # Change these if you change timezone/post_times in config.yaml.
+    - cron: "0 8 * * *"     # morning post
+    - cron: "0 15 * * *"    # evening post
+    - cron: "30 */2 * * *"  # comment replies every 2 hours
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "check | post --dry-run | post --dry-run --with-code | post --force --only x | reply"
+        default: "post --dry-run"
+
+concurrency:
+  group: bot          # never run two at once (state file)
+  cancel-in-progress: false
+
+permissions:
+  contents: write     # to commit state/history.json
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12", cache: pip }
+      - name: Video tools (ffmpeg + font)
+        timeout-minutes: 8
+        run: |
+          # A slow Ubuntu mirror once hung this step, so cap each try and fall back.
+          for i in 1 2; do
+            timeout 180 sudo apt-get update -qq && timeout 180 sudo apt-get install -y -qq ffmpeg fonts-dejavu-core && exit 0
+            echo "apt try $i failed"
+          done
+          pip install -q imageio-ffmpeg
+          mkdir -p "$HOME/bin"
+          ln -sf "$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" "$HOME/bin/ffmpeg"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - run: pip install -r requirements.txt
+      - name: Browser for live-site screenshots (only if a project lists capture pages)
+        run: |
+          if grep -Eqs "^[[:space:]]*- url:" projects/*/project.yaml; then
+            pip install -q playwright && python -m playwright install --with-deps chromium
+          fi
+
+      - name: Pick command
+        id: cmd
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "args=${{ inputs.command }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "30 */2 * * *" ]; then
+            echo "args=reply" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=post" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run bot
+        run: python -m bot.main ${{ steps.cmd.outputs.args }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_PERSON_URN: ${{ secrets.LINKEDIN_PERSON_URN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+
+      - name: Save rotated TikTok token
+        if: always() && hashFiles('.tokens.json') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}   # fine-grained PAT with "Secrets: write" on this repo
+        run: |
+          token=$(python -c "import json;print(json.load(open('.tokens.json')).get('TIKTOK_REFRESH_TOKEN',''))")
+          if [ -n "$token" ] && [ -n "$GH_TOKEN" ]; then
+            gh secret set TIKTOK_REFRESH_TOKEN --body "$token" --repo "$GITHUB_REPOSITORY"
+          fi
+          rm -f .tokens.json
+
+      - name: Commit state
+        if: always()
+        run: |
+          git config user.name "dev-growth-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state/history.json projects/
+          git diff --cached --quiet || (git commit -m "bot: update state [skip ci]" && git push)
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: preview          # the TikTok video plus the images posted to X / LinkedIn
+          path: |
+            out/*.mp4
+            out/upload_*.jpg
+          if-no-files-found: ignore
+          retention-days: 7

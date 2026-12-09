@@ -1,0 +1,44 @@
+# ---- When to post (local time) -------------------------------------------
+# The GitHub Actions cron in .github/workflows/bot.yml must match these times
+# in UTC. Default: Africa/Kigali (UTC+2) -> 08:00 and 15:00 UTC.
+timezone: Africa/Kigali
+post_times: ["10:00", "17:00"]
+
+# Set to true once you've landed the job: the bot stops posting.
+paused: false
+
+# Most posts are snippets from your projects/ (one folder per project),
+# rotating between them. Every Nth post is a general dev post instead
+# (TIL, tip, career). 0 = only project snippets.
+general_post_every: 4
+
+# Every Nth project snippet shows a piece of real code (from projects/<name>/code/)
+# next to the screenshot. 2 = every other snippet. 0 = never.
+code_snippet_every: 2
+
+# ---- Which platforms are switched on --------------------------------------
+platforms:
+  x: false        # paid API (about $1/month); turn on after connecting X
+  linkedin: true
+  tiktok: false   # turn on after connecting TikTok
+
+# ---- Comment replies -------------------------------------------------------
+replies:
+  enabled: true
+  # Only answer comments on posts the bot made in the last N days.
+  lookback_days: 4
+  # Safety cap per run, per platform.
+  max_replies_per_run: 8
+
+# ---- General posts (every `general_post_every` posts) ----------------------
+pillars:
+  - til              # "Today I learned": one concrete technical lesson
+  - how_to           # short practical tip or snippet in your stack
+  - career           # job-search journey, open-to-work, what you're looking for
+  - opinion          # a reasoned take on a dev topic
+
+# AI that writes posts and replies.
+#  gemini:gemini-3.5-flash  -> Google Gemini: FREE tier, needs GEMINI_API_KEY (no card).
+#                              If this model is retired, the bot picks the newest "flash" one.
+#  claude-opus-5-5          -> Claude: better writing, needs ANTHROPIC_API_KEY + API credit
+model: gemini:gemini-3.5-flash

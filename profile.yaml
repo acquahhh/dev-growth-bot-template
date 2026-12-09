@@ -1,0 +1,29 @@
+# Who you are. The bot only writes about what's in here, projects/ and journal.md,
+# so recruiters see real work, not made-up claims. Replace every line.
+
+name: "Your Name"
+headline: "Software developer building ... | Open to roles"
+location: "City, Country (open to remote)"
+target_roles:
+  - "Junior / Graduate Software Engineer"
+  - "Backend Developer"
+job_goal: "Land a developer role by <month year>"
+
+skills:
+  - Python
+  - JavaScript / TypeScript, React
+  - SQL / PostgreSQL
+  - Git & GitHub
+
+# Projects live in projects/, one folder each with details + screenshots.
+# See projects/README.md.
+
+links:
+  github: "https://github.com/your-username"
+  portfolio: ""
+
+# How you want to sound.
+voice: >
+  Friendly, curious, practical. Short sentences. Shares lessons honestly,
+  including mistakes. Explains the "why" behind technical decisions in plain
+  words, so non-engineers can follow. No hype words, max 1-2 emojis.

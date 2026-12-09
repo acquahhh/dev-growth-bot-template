@@ -1,0 +1,31 @@
+# One folder per project. Copy this folder for each project you want posted about.
+# Write real details only: the bot never invents features, users or numbers.
+# Remove the next line when you've filled this in (paused projects are never posted).
+status: paused
+
+name: "My Project"
+one_liner: "One sentence: what it does and for whom."
+problem: >
+  The problem it solves and who has it.
+stack: ["Python", "FastAPI", "PostgreSQL"]
+github: ""
+live_url: ""
+
+notes: |
+  What it does
+  - Feature 1, in plain words.
+  - Feature 2.
+
+  Interesting decisions and hard bugs (these make the best posts)
+  - Why you chose X over Y.
+  - A bug that took a while, and how you fixed it.
+
+  Status / what's next
+  - Done: ...
+  - Next (not built yet): ...
+
+# Optional: if the app is deployed, the bot can screenshot these pages itself
+# when you run out of uploaded screenshots.
+# capture:
+#   - url: "https://your-app.example.com"
+#     caption: "The home page"
