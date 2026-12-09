@@ -22,6 +22,8 @@ permissions:
 
 jobs:
   run:
+    # Don't run on a schedule in the template itself, only in your copy of it.
+    if: github.event_name != 'schedule' || github.repository != 'acquahhh/dev-growth-bot-template'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
