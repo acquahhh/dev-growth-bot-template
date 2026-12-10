@@ -236,10 +236,11 @@ def _ask_gemini(model: str, prompt, schema: dict, max_tokens: int) -> dict:
             if r.status_code not in (429, 500, 503):
                 break
             time.sleep(20 * (attempt + 1))  # free tier: short per-minute limits, wait and retry
-        # 404 = retired / not offered to this account; 403/429 can mean "not on the free tier": try the next one.
-        if r.status_code in (403, 404, 429) and name != cands[-1]:
+        # 404 = retired / not offered to this account; 403/429 can mean "not on the free tier";
+        # 500/503 after retries = that model is overloaded right now: try the next one.
+        if r.status_code in (403, 404, 429, 500, 503) and name != cands[-1]:
             logging.getLogger("bot").warning("Gemini model %s unavailable (%s); trying the next one", name, r.status_code)
-            if r.status_code != 429:
+            if r.status_code in (403, 404):
                 cands.remove(name)  # don't try it again this run
             continue
         break

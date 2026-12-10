@@ -245,6 +245,26 @@ def cmd_run(cfg: dict) -> None:
         time.sleep(60 - datetime.now().second)
 
 
+def cmd_auto(cfg: dict) -> int:
+    """What the schedule runs. GitHub can start scheduled runs late or mix them up,
+    so decide by the clock: post if a posting time passed less than 3 hours ago and
+    that slot has no post yet; always check comments too."""
+    tz = ZoneInfo(cfg["timezone"])
+    now = datetime.now(tz)
+    state = State()
+    for t in cfg["post_times"]:
+        h, m = map(int, t.split(":"))
+        due = now.replace(hour=h, minute=m, second=0, microsecond=0)
+        late = (now - due).total_seconds() / 60
+        if 0 <= late <= 180 and not state.already_posted_slot(f"{now.date()}@{t}"):
+            log.info("Posting for the %s slot (%d min after it).", t, late)
+            rc = cmd_post(cfg)
+            cmd_reply(cfg)
+            return rc
+    log.info("No post due at %s; checking comments only.", now.strftime("%H:%M"))
+    return cmd_reply(cfg)
+
+
 def cmd_check(cfg: dict) -> int:
     """Signs in to every connected platform and to the AI, without posting anything."""
     ok = True
@@ -267,7 +287,7 @@ def cmd_check(cfg: dict) -> int:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["post", "reply", "run", "check"])
+    p.add_argument("command", choices=["post", "reply", "run", "check", "auto"])
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--force", action="store_true", help="post even if this slot already has a post")
     p.add_argument("--only", help="post to just these platforms, e.g. --only x or --only x,linkedin")
@@ -281,6 +301,8 @@ def main() -> None:
         if args.with_code:
             cfg["code_snippet_every"] = 1
         sys.exit(cmd_post(cfg, args.dry_run, args.force))
+    elif args.command == "auto":
+        sys.exit(cmd_auto(cfg))
     elif args.command == "check":
         sys.exit(cmd_check(cfg))
     elif args.command == "reply":
